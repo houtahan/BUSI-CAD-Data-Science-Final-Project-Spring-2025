@@ -7,12 +7,6 @@ The project brings together a custom **U-Net** segmentation model and an **Image
 
 **Highlights:** 84.10% peak classification validation accuracy on 195 images, with a macro F1 score of 0.8296 at the same epoch.
 
-[Explore the notebook](notebooks/BUSI-CAD.ipynb)
-
-[Read the technical report](reports/BUSI_CAD_Report.pdf)
-
-**My contribution.** I defined the research goals, selected the model architectures, and designed the experiments. I shared the coding work with Houtan Tahanha and implemented the Grad-CAM visualization and Monte Carlo dropout analysis. Houtan also helped run the experiments.
-
 ## Motivation
 
 Segmentation and classification address different aspects of ultrasound image analysis. Segmentation examines *where* a lesion appears, while classification estimates *which category* an image belongs to.
@@ -169,4 +163,4 @@ The current repository provides a documented baseline for these extensions.
 
 ## Project background
 
-Originally developed in August 2025 as a final project for the Data Science course at Shahid Beheshti University, in collaboration with Houtan Tahanha. This repository presents an updated edition with revised organization and documentation.
+Originally developed in August 2025 as a final project for the Data Science course at Shahid Beheshti University, in collaboration with Diana Naseh. This repository presents an updated edition with revised organization and documentation.
