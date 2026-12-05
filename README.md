@@ -1,166 +1,351 @@
 # BUSI-CAD
-### Breast Ultrasound Segmentation and Classification with Deep Learning
+### Breast Ultrasound Image Segmentation and Classification with Deep Learning
 
-BUSI-CAD investigates two complementary tasks in breast ultrasound analysis: delineating lesions through pixel-level segmentation and classifying images as **benign, malignant, or normal**.
+BUSI-CAD is a collaborative deep learning project exploring two complementary computer vision tasks in breast ultrasound analysis: **lesion segmentation and three-class image classification**.
 
-The project brings together a custom **U-Net** segmentation model and an **ImageNet-pretrained ResNet-50** classifier. It covers image preparation, model development, class-weighted training, quantitative evaluation, and exploratory visualization of model predictions.
+The project implements two deep learning workflows:
 
-**Highlights:** 84.10% peak classification validation accuracy on 195 images, with a macro F1 score of 0.8296 at the same epoch.
+- **U-Net:** Pixel-level segmentation of breast lesions using ultrasound images and corresponding annotation masks.
+- **ResNet-50:** Image-level classification into benign, malignant, and normal categories using transfer learning.
 
-## Motivation
+The project focuses on deep learning architecture development, image preprocessing, model optimization, class imbalance handling, performance evaluation, and model interpretability.
 
-Segmentation and classification address different aspects of ultrasound image analysis. Segmentation examines *where* a lesion appears, while classification estimates *which category* an image belongs to.
+> This is an academic research project intended for educational and experimental purposes. It has not been clinically validated and is not intended for medical diagnosis.
 
-This project explores both tasks through separate modeling workflows. Its focus is on implementing and examining the full experimental process-from preparing image–mask pairs to evaluating learned predictions-within a compact medical imaging dataset.
+## Key Features
 
-## Technical contributions
+- Custom U-Net architecture with encoder-decoder blocks and skip connections.
+- Transfer learning and selective fine-tuning using ImageNet-pretrained ResNet-50.
+- Ultrasound image enhancement using bilateral filtering, histogram equalization, and CLAHE.
+- Training-set augmentation and class-weighted optimization.
+- Combined Binary Cross-Entropy and Dice loss for segmentation.
+- Classification evaluation using accuracy, macro precision, recall, and F1-score.
+- Grad-CAM visualization for exploratory model interpretability.
+- Repeated stochastic forward passes for exploratory segmentation prediction analysis.
 
-- **Custom segmentation architecture:** implemented a U-Net with encoder–decoder skip connections, batch normalization, and dropout.
-- **Overlap-aware optimization:** combined binary cross-entropy and soft Dice loss to incorporate both pixel-level classification and lesion overlap.
-- **Transfer learning:** adapted ResNet-50 with a task-specific classification head and selective fine-tuning of its final backbone layers.
-- **Data preparation:** integrated image enhancement for segmentation and flip augmentation for classification.
-- **Class-weighted training:** combined frequency-based weights with additional class-specific weighting in the classification objective.
-- **Evaluation and analysis:** tracked macro precision, recall, and F1 alongside accuracy, saved the best classification checkpoint, and implemented exploratory Grad-CAM and stochastic segmentation analyses.
+## Collaborative Contributions
+
+My contributions included:
+
+- **Deep Learning Architecture Development:** Designed and implemented complementary U-Net and ResNet-50 workflows for segmentation and classification.
+- **Image Processing and Data Preparation:** Developed image preprocessing workflows involving bilateral filtering, histogram equalization, CLAHE, image resizing, normalization, and mask preparation.
+- **Transfer Learning and Model Optimization:** Adapted an ImageNet-pretrained ResNet-50 model through selective fine-tuning and a task-specific classification head.
+- **Training Strategy:** Implemented data augmentation, class-weighted optimization, and combined BCE–Dice loss for segmentation.
+- **Performance Evaluation:** Designed experiments and evaluated model performance using classification metrics and segmentation overlap measurements.
+- **Model Interpretability:** Implemented Grad-CAM visualizations and exploratory stochastic segmentation analysis to investigate model predictions.
+- **Experimental Analysis:** Examined training behavior, validation performance, prediction errors, and methodological limitations to identify opportunities for improvement.
+
+---
 
 ## Dataset
 
-The project uses the [Breast Ultrasound Images (BUSI) dataset](https://www.kaggle.com/datasets/aryashah2k/breast-ultrasound-images-dataset), containing **780 images** across three categories.
+The project uses the [Breast Ultrasound Images (BUSI) Dataset](https://www.kaggle.com/datasets/aryashah2k/breast-ultrasound-images-dataset), containing 780 ultrasound images across three categories.
 
-| Class | Images |
+| Category | Images |
 |---|---:|
 | Benign | 437 |
 | Malignant | 210 |
 | Normal | 133 |
 | **Total** | **780** |
 
-![BUSI ultrasound examples and corresponding annotation masks](assets/dataset_preview.png)
+![Dataset preview](assets/dataset_preview.png)
 
-*Examples of benign, malignant, and normal ultrasound images with their corresponding annotation masks.*
+The dataset includes ultrasound images and corresponding lesion annotation masks.
 
-Ground-truth masks support the segmentation workflow, while image-level labels support three-class classification.
+Classification uses image-level labels, while segmentation uses image-mask pairs.
 
-The experiments use separate image-level splits:
+The dataset is not included in this repository and must be downloaded separately.
 
-| Task | Training share | Validation share |
-|---|---:|---:|
-| Segmentation | 80% | 20% |
-| Classification | 75% | 25% |
+---
 
-Classification augmentation is applied after splitting, keeping validation images outside the augmentation process. The dataset is downloaded separately and is not included in this repository.
+# 1. Lesion Segmentation Using U-Net
 
-## Methods
+## Image Preprocessing
 
-### Lesion segmentation
+The segmentation workflow applies several image enhancement techniques to improve image contrast and preserve lesion boundaries:
 
-The segmentation workflow applies bilateral filtering, histogram equalization, and contrast-limited adaptive histogram equalization (CLAHE). Enhanced grayscale images are replicated across three channels and resized to **256 × 256 pixels**.
+1. Bilateral filtering for noise reduction while preserving edges.
+2. Histogram equalization for global contrast enhancement.
+3. Contrast Limited Adaptive Histogram Equalization (CLAHE) for local contrast enhancement.
 
-![Ultrasound image before and after the segmentation enhancement pipeline](assets/enhancement_comparison.png)
+Images are resized to 256 × 256 pixels, normalized, and represented using three replicated grayscale channels.
 
-*An example before and after bilateral filtering, histogram equalization, and CLAHE, illustrating the contrast transformation used in segmentation preprocessing.*
+Segmentation masks are resized using nearest-neighbor interpolation and converted into binary masks.
 
-A U-Net predicts a single-channel lesion probability map. Its four encoder–decoder stages combine contextual features with spatial information carried through skip connections.
+![Image enhancement comparison](assets/enhancement_comparison.png)
 
-The training objective equally weights binary cross-entropy and soft Dice loss:
+## U-Net Architecture
 
-**Segmentation loss = 0.5 × binary cross-entropy + 0.5 × soft Dice loss**
+A custom U-Net architecture was implemented using TensorFlow/Keras.
 
-Training runs for 50 epochs with Adam. Loss, pixel accuracy, and soft Dice are tracked on the training and validation subsets.
+The architecture consists of:
 
-### Image classification
+- Four encoder stages for feature extraction and downsampling.
+- Four decoder stages for spatial reconstruction.
+- Skip connections to preserve spatial information.
+- Convolutional layers with batch normalization and ReLU activation.
+- Dropout regularization.
+- A single-channel sigmoid output for pixel-level lesion prediction.
 
-The classifier uses **ResNet-50 initialized with ImageNet weights**, followed by global max pooling and a task-specific head comprising a 512-unit dense layer, batch normalization, dropout, and a three-class softmax output.
+The initial convolutional filter count is 16, with a dropout rate of 0.07.
 
-The final 12 backbone layers are unfrozen for fine-tuning. Horizontal and vertical flip augmentation produces **1,170 training samples from 585 source images**.
+## Training Strategy
 
-| Training setting | Configuration |
+The segmentation model is trained using the Adam optimizer for 50 epochs.
+
+The training objective combines Binary Cross-Entropy and Soft Dice Loss:
+
+\[
+L = 0.5L_{BCE}+0.5L_{Dice}
+\]
+
+The dataset is divided into 80% training and 20% validation data using a fixed random seed.
+
+## Segmentation Results
+
+The recorded final-epoch validation results are:
+
+| Metric | Result |
+|---|---:|
+| Soft Dice | 0.6817 |
+| Pixel accuracy | 96.22% |
+| Combined loss | 0.2465 |
+
+Pixel accuracy is reported alongside Dice because background pixels can dominate segmentation images. Dice provides a more direct measure of overlap between predicted and annotated lesion regions.
+
+![Segmentation example](assets/segmentation_example.png)
+
+---
+
+# 2. Breast Ultrasound Classification Using ResNet-50
+
+## Classification Task
+
+The classification workflow predicts one of three categories:
+
+- Benign
+- Malignant
+- Normal
+
+An ImageNet-pretrained ResNet-50 architecture is adapted to the ultrasound classification task using transfer learning.
+
+## Data Preparation and Augmentation
+
+Images are resized to 224 × 224 pixels.
+
+The classification dataset is divided into:
+
+- 585 training images.
+- 195 validation images.
+
+Horizontal and vertical flip augmentation is applied to the training subset, expanding the training data to 1,170 samples.
+
+Augmentation is performed after the train-validation split.
+
+## Model Architecture
+
+The classification model includes:
+
+- ImageNet-pretrained ResNet-50 backbone.
+- Selective fine-tuning of the final 12 backbone layers.
+- Global max pooling.
+- Dropout regularization.
+- A 512-unit dense layer with ReLU activation.
+- Batch normalization.
+- A three-class softmax output layer.
+
+## Training and Optimization
+
+| Parameter | Configuration |
 |---|---|
-| Input size | 224 × 224 |
+| Input resolution | 224 × 224 |
 | Optimizer | Adam |
 | Learning rate | 0.0005 |
+| Loss function | Categorical Cross-Entropy |
 | Batch size | 32 |
-| Epochs | 50 |
-| Objective | Class-weighted categorical cross-entropy |
+| Training epochs | 50 |
 | Checkpoint selection | Highest validation accuracy |
 
-A custom callback records macro precision, macro recall, and macro F1 at each epoch. These metrics give each class equal weight and complement overall accuracy.
+To address class imbalance, frequency-based class weights are calculated from the training labels, with additional experimental weighting factors applied to malignant and normal classes.
 
-### Exploratory prediction analysis
+A custom callback tracks macro precision, recall, and F1-score during training.
 
-The notebook includes two approaches for inspecting model behavior:
+## Classification Results
 
-- **Stochastic segmentation sampling:** repeated forward passes calculate mean probability maps and pixel-wise prediction variance. Saved examples display mean predictions alongside ground-truth masks and prediction errors.
-- **Grad-CAM:** a gradient-based visualization uses ResNet-50’s final convolutional block to generate a class-specific heatmap and image overlay.
+The best recorded validation accuracy was achieved at epoch 28.
 
-These analyses provide exploratory views of individual predictions. Implementation context accompanies the examples in the notebook.
-
-## Results
-
-### Classification
-
-The highest validation accuracy was recorded at **epoch 28** on **195 validation images**.
-
-| Metric | Value |
+| Metric | Result |
 |---|---:|
-| **Validation accuracy** | **84.10%** |
+| Validation accuracy | 84.10% |
 | Macro precision | 0.8309 |
 | Macro recall | 0.8379 |
-| **Macro F1** | **0.8296** |
+| Macro F1-score | 0.8296 |
+| Validation images | 195 |
 
-All classification metrics above refer to the same epoch.
+Macro-averaged metrics provide a more balanced assessment across the three categories.
 
-### Segmentation
+These results represent internal validation performance rather than independent test-set performance.
 
-The final-epoch U-Net evaluation recorded:
+---
 
-| Metric | Value |
-|---|---:|
-| **Validation soft Dice** | **0.6817** |
-| Validation pixel accuracy | 96.22% |
-| Validation combined loss | 0.2465 |
+# 3. Model Interpretability and Prediction Analysis
 
-Soft Dice measures overlap using continuous prediction probabilities aggregated within evaluation batches. Pixel accuracy includes background pixels and is reported as a complementary measure.
+## Grad-CAM Visualization
 
-### Segmentation example
+Gradient-weighted Class Activation Mapping (Grad-CAM) was implemented to investigate regions associated with classification predictions.
 
-![Ultrasound image, mean predicted lesion mask, ground-truth mask, and prediction error](assets/segmentation_example.png)
+The implementation uses the final convolutional block of ResNet-50:
 
-*Illustrative example from the stochastic segmentation analysis. From left to right: input image, mean predicted probability map across 20 forward passes, ground-truth mask, and absolute error after thresholding the mean prediction. This example is drawn from the full dataset and is shown for qualitative inspection.*
+`conv5_block3_out`
 
-Results are taken from the notebook’s saved experimental outputs. They represent internal validation performance; the classification validation split also serves for checkpoint selection.
+The visualization includes:
 
-## Exploring the project
+- Original ultrasound image.
+- Class-specific activation heatmap.
+- Heatmap overlay on the original image.
 
-The [notebook](notebooks/BUSI_CAD.ipynb) contains the implementation, training histories, and saved visualizations. It can be read without downloading the dataset or rerunning training.
+This provides an exploratory approach to examining the spatial features associated with individual model predictions.
 
-The original execution workflow uses **Google Colab** and the Kaggle API. To run it:
+The current visualization pipeline uses preprocessing that differs from the classifier training pipeline, so its outputs require further validation before interpretation.
 
-1. Open the notebook in a compatible Python notebook environment.
-2. Obtain the dataset through the linked Kaggle source.
-3. If using the included Colab download cell, provide your own `kaggle.json` credentials.
-4. Confirm that `Dataset_BUSI_with_GT` contains the `benign`, `malignant`, and `normal` directories.
-5. Run the cells in order; a GPU is recommended for training.
+## Stochastic Segmentation Analysis
 
-Kaggle credentials should remain outside the repository. The current edition preserves historical outputs rather than presenting a newly reproduced run.
+The project also explores segmentation prediction variability through repeated stochastic forward passes.
 
-## Repository structure
+For each selected image, 20 forward passes are performed to calculate:
 
-| Path | Contents |
+- Mean predicted probability maps.
+- Pixel-wise prediction variance.
+
+This experiment provides an initial investigation into model prediction variability.
+
+The current implementation activates batch normalization and dropout during sampling. Therefore, the resulting variance is exploratory and should not be interpreted as a validated uncertainty estimate.
+
+---
+
+# 4. Technologies and Tools
+
+| Category | Technologies |
 |---|---|
-| [`notebooks/BUSI_CAD.ipynb`](notebooks/BUSI_CAD.ipynb) | Modeling workflows, evaluation, and saved outputs |
-| `README.md` | Project overview and results |
-| `.gitignore` | Exclusions for temporary Python files |
-| `assets/` | Selected notebook figures used in this README |
+| Programming Language | Python |
+| Deep Learning | TensorFlow, Keras |
+| Computer Vision | OpenCV, Pillow |
+| Neural Network Architectures | U-Net, ResNet-50 |
+| Data Processing | NumPy |
+| Machine Learning Evaluation | scikit-learn |
+| Visualization | Matplotlib |
+| Development Environment | Google Colab, Jupyter Notebook |
+| Dataset Access | Kaggle API |
 
-## Tools
+---
 
-**Python · TensorFlow/Keras · OpenCV · NumPy · scikit-learn · Matplotlib · Pillow · Google Colab**
+# 5. Repository Structure
 
-## Ongoing development
+```text
+BUSI-CAD/
+│
+├── assets/
+│   ├── dataset_preview.png
+│   ├── enhancement_comparison.png
+│   └── segmentation_example.png
+│
+├── notebooks/
+│   └── BUSI_CAD.ipynb
+│
+├── reports/
+│   └── BUSI-CAD-Project-Report.pdf
+│
+└── README.md
+```
 
-Planned work includes refining preprocessing consistency, extending per-class and per-image evaluation, comparing modeling choices through controlled experiments, and developing the stochastic prediction analysis further.
+---
 
-The current repository provides a documented baseline for these extensions.
+# 6. Installation and Execution
 
-## Project background
+The original development workflow uses Google Colab.
 
-Originally developed in August 2025 as a final project for the Data Science course at Shahid Beheshti University, in collaboration with Diana Naseh. This repository presents an updated edition with revised organization and documentation.
+### Clone the repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/BUSI-CAD.git
+cd BUSI-CAD
+```
+
+### Install dependencies
+
+```bash
+pip install tensorflow opencv-python numpy scikit-learn matplotlib pillow kaggle
+```
+
+Use package versions compatible with your Python and TensorFlow environment.
+
+### Obtain the dataset
+
+Download the BUSI dataset from Kaggle:
+
+[Breast Ultrasound Images Dataset](https://www.kaggle.com/datasets/aryashah2k/breast-ultrasound-images-dataset)
+
+Alternatively, use the notebook's Kaggle download workflow with your own API credentials.
+
+Never upload Kaggle API credentials or tokens to GitHub.
+
+### Run the notebook
+
+Open:
+
+`notebooks/BUSI_CAD.ipynb`
+
+Execute the notebook cells sequentially.
+
+A GPU-enabled environment is recommended for model training.
+
+The notebook includes saved execution outputs and visualizations, allowing readers to inspect the experiments without rerunning the complete training process.
+
+---
+
+# 7. Limitations and Future Improvements
+
+Several improvements are important for more rigorous evaluation and reproducibility.
+
+### Data and Evaluation
+- Introduce stratified classification splits.
+- Investigate patient-independent train-validation-test splitting where patient identifiers are available.
+- Establish an independent held-out test set.
+- Report per-class classification metrics and per-image segmentation metrics.
+
+### Model Development
+- Standardize image preprocessing between classification training and Grad-CAM.
+- Investigate alternative architectures and hyperparameters.
+- Improve segmentation mask handling, including multiple annotations.
+- Introduce validation-based checkpoint selection for segmentation.
+
+### Model Analysis
+- Separate dropout sampling from batch-normalization updates.
+- Visualize prediction variance directly.
+- Validate Grad-CAM using consistent input preprocessing.
+- Investigate more reliable interpretability and uncertainty-analysis methods.
+
+### Reproducibility
+- Record dependency versions and random seeds.
+- Preserve dataset split assignments.
+- Save model checkpoints and experiment configurations.
+
+The current experiments use random image-level validation splits without patient grouping. Consequently, they do not establish patient-independent or clinical performance.
+
+---
+
+# 8. Academic Background
+
+**Project:** BUSI-CAD — Breast Ultrasound Image Segmentation and Classification with Deep Learning
+
+**Course:** Data Science
+
+**Institution:** Shahid Beheshti University
+
+**Year:** 2025
+
+**Collaborators:** Houtan Tahanha and Diana Naseh
+
+---
+
+*BUSI-CAD is an academic collaboration demonstrating practical experience in deep learning, computer vision, image processing, transfer learning, and experimental model evaluation.*
