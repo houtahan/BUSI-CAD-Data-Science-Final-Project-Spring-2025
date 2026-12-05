@@ -269,7 +269,7 @@ The original development workflow uses Google Colab.
 ### Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/BUSI-CAD.git
+git clone https://github.com/houtahan/BUSI-CAD-Data-Science-Final-Project-Spring-2025
 cd BUSI-CAD
 ```
 
