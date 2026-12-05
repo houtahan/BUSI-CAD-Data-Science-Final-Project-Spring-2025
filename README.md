@@ -25,7 +25,7 @@ The project focuses on deep learning architecture development, image preprocessi
 
 ## Collaborative Contributions
 
-My contributions included:
+Our contributions included:
 
 - **Deep Learning Architecture Development:** Designed and implemented complementary U-Net and ResNet-50 workflows for segmentation and classification.
 - **Image Processing and Data Preparation:** Developed image preprocessing workflows involving bilateral filtering, histogram equalization, CLAHE, image resizing, normalization, and mask preparation.
