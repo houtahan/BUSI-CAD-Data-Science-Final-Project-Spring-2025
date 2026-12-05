@@ -25,7 +25,7 @@ The project focuses on deep learning architecture development, image preprocessi
 
 ## Collaborative Contributions
 
-Our contributions included:
+Our collaborative contributions included:
 
 - **Deep Learning Architecture Development:** Designed and implemented complementary U-Net and ResNet-50 workflows for segmentation and classification.
 - **Image Processing and Data Preparation:** Developed image preprocessing workflows involving bilateral filtering, histogram equalization, CLAHE, image resizing, normalization, and mask preparation.
@@ -107,9 +107,11 @@ The recorded final-epoch validation results are:
 
 | Metric | Result |
 |---|---:|
-| Soft Dice | 0.6817 |
-| Pixel accuracy | 96.22% |
-| Combined loss | 0.2465 |
+| Soft Dice (final epoch) | 0.6979 |
+| Pixel accuracy (final epoch) | 95.46% |
+| Combined validation loss (final epoch) | 0.2684 |
+
+The highest validation Soft Dice observed during training was **0.7080 at epoch 38**.
 
 Pixel accuracy is reported alongside Dice because background pixels can dominate segmentation images. Dice provides a more direct measure of overlap between predicted and annotated lesion regions.
 
@@ -172,14 +174,14 @@ A custom callback tracks macro precision, recall, and F1-score during training.
 
 ## Classification Results
 
-The best recorded validation accuracy was achieved at epoch 28.
+The best recorded validation accuracy was achieved at epoch 27.
 
 | Metric | Result |
 |---|---:|
-| Validation accuracy | 84.10% |
-| Macro precision | 0.8309 |
-| Macro recall | 0.8379 |
-| Macro F1-score | 0.8296 |
+| Validation accuracy | 83.08% |
+| Macro precision | 0.8152 |
+| Macro recall | 0.8503 |
+| Macro F1-score | 0.8250 |
 | Validation images | 195 |
 
 Macro-averaged metrics provide a more balanced assessment across the three categories.
