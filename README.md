@@ -270,7 +270,7 @@ The original development workflow uses Google Colab.
 
 ```bash
 git clone https://github.com/houtahan/BUSI-CAD-Data-Science-Final-Project-Spring-2025
-cd BUSI-CAD
+cd BUSI-CAD-Data-Science-Final-Project-Spring-2025
 ```
 
 ### Install dependencies
